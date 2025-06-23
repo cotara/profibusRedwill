@@ -41,3 +41,7 @@ Backup*
 # Trash files
 *.bak
 softwareProfibus STM32F407/Project/Test/EWARM/settings/Project.dnx
+Project/Project1/Test/EWARM/Olimex STM32-E407/BrowseInfo/.ninja_log
+Project/Project1/Test/EWARM/settings/Project (2).dnx
+Project/Project1/Test/EWARM/settings/Project.dnx
+Project/Project1/Test/EWARM/Olimex STM32-E407/BrowseInfo/.ninja_log
