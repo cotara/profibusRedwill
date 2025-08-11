@@ -18,6 +18,7 @@ uint8_t modbus_rcv_flag=0;
 extern uint8_t  data_out_register[OUTPUT_DATA_SIZE];                            //Регистры профибаса на выход
 extern uint8_t data_in_register [INPUT_DATA_SIZE];                              //Регистры профибаса на вход    
 extern DeviceModel model;
+uint8_t modbusAdd = -1;
 extern uint8_t uart1_rx_buf[100],uart1_tx_buf[100];                            //Буфер приемный от мастрер-контроллера
 extern uint8_t Module_cnt;
 extern uint8_t baudModbusOk,func;
@@ -84,15 +85,20 @@ unsigned short crc16(unsigned char *data_p, unsigned short len)
    return(crc);
 }
 void setModbusAddres(uint8_t add){
-   for(int i=0;i<10;i++){
-     reqBuffer[i][0]=add;
-   }
-       //Расчёт CRC для всех запросов
-   for(int i=0;i<10;i++){
-        CRC16 = crc16(&reqBuffer[i][0],6);
-        reqBuffer[i][6] = CRC16&0xFF;  //CRC L
-        reqBuffer[i][7] = CRC16>>8;     //CRC H
-   }
+  
+  modbusAdd = add;
+  for(int i=0;i<10;i++){
+   reqBuffer[i][0]=modbusAdd;
+  }
+  //Расчёт CRC для всех запросов
+  for(int i=0;i<10;i++){
+      CRC16 = crc16(&reqBuffer[i][0],6);
+      reqBuffer[i][6] = CRC16&0xFF;  //CRC L
+      reqBuffer[i][7] = CRC16>>8;     //CRC H
+  }
+}
+uint8_t getModbusAdd(){
+  return modbusAdd;
 }
 /********************************************************
 * MAIN
@@ -117,6 +123,7 @@ void main(void) {
     
     timer5_init();                                                              //Таймер на отправку запросов к прибору 200мс
     timer2_init();                                                              //Таймер IDLE. Пришел пакет
+    timer4_init();                                                              //Таймер определения Онлайн профибаса
     //Автоопределение скорости
     while(!buadOK){
       baudNum++;

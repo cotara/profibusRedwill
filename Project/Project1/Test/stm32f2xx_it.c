@@ -33,6 +33,8 @@ uint8_t baudModbusOk=0;
 uint8_t baudModbusNum=-1;
 uint8_t modbus6_status=0;                                                       //0 - можно отправлять, 1 - отправлено. Ждем нуля
 uint8_t reqIdx = 0; 
+uint8_t profiBusOnline = 0;
+
 void HardFault_Handler(void) {
     /* Go to infinite loop when Hard Fault exception occurs */
     while (1) {   }
@@ -49,6 +51,10 @@ void USART2_IRQHandler(void) {
         if ((USART2->SR & (USART_FLAG_NE|USART_FLAG_FE|USART_FLAG_PE|USART_FLAG_ORE)) == 0) {              //нет ошибок
               //TIM3->CNT = 0;                                                    // Сброс таймера Profibus
               uart_process(USART_ReceiveData(USART2) & 0xFF);
+              profiBusOnline=1;
+              TIM4->CNT = 0;
+              TIM_Cmd(TIM4,ENABLE);
+              
         }                                                                       //Сообщение из USART пришло без ошибок
         else{
            USART_ReceiveData(USART2);
@@ -130,6 +136,11 @@ void TIM3_IRQHandler(void) {
 void TIM5_IRQHandler(void) {
   if (TIM_GetITStatus(TIM5, TIM_IT_Update) != RESET){
     TIM_ClearITPendingBit(TIM5, TIM_IT_Update); 
+    LED_Off(0);
+    LED_Off(1);
+    LED_Off(2);
+    
+    if (profiBusOnline == 0) return;
     
     unsigned short CRC16 = 0;
     if( model==NULL_device){                                                    //Если модель еще неизвестна, перед началом работы необходимо её выяснить
@@ -159,10 +170,6 @@ void TIM5_IRQHandler(void) {
       }    
     }
     USART1_put_string_2(&reqBuffer[reqIdx][0],8);                               //Отправляем запрос контроллеру
-                                         
-    LED_Off(0);
-    LED_Off(1);
-    LED_Off(2);
   }
 }
 
@@ -214,26 +221,34 @@ void TIM2_IRQHandler(void) {
   if (TIM_GetITStatus(TIM2, TIM_IT_Update) != RESET){
     TIM_ClearITPendingBit(TIM2, TIM_IT_Update);
     
-   unsigned short CRC16 = crc16(&uart1_rx_buf[0],rx1_index-2);
-   if((uart1_rx_buf[rx1_index-2] == (CRC16&0xFF)) && (uart1_rx_buf[rx1_index-1] == (CRC16>>8)))
-   {    
-
-     LED_On(0);
-     _cnt++;
-     modbus_rcv_flag=1;
-    //Ответ на первый запрос модели       
-    if(model==0){                                                                                                              
-     model=uart1_rx_buf[3] & 0x0f;                                                  //Записываем модель
-     profibusSetAddress(uart1_rx_buf[6]);
-     setModbusAddres(uart1_rx_buf[6]);
-     baudModbusOk=1;
+    if(profiBusOnline){                                                         //Только, если сейчас мастером является профибас платка. Иначе, этот пакет может быть от другого мастера, например PC->прибор!
+      unsigned short CRC16 = crc16(&uart1_rx_buf[0],rx1_index-2);
+      if((uart1_rx_buf[rx1_index-2] == (CRC16&0xFF)) && (uart1_rx_buf[rx1_index-1] == (CRC16>>8))){    
+        if(getModbusAdd() == uart1_rx_buf[0]){                                         //Если ответ на наш адрес
+          LED_On(0);
+          _cnt++;
+          modbus_rcv_flag=1;
+        }
+        //Ответ на первый запрос модели       
+        else if(model==0 && uart1_rx_buf[0]==249){                                //Если это ответ с моделью и адресом                                                                                                             
+          model=uart1_rx_buf[3] & 0x0f;                                           //Записываем модель
+          profibusSetAddress(uart1_rx_buf[6]);                                  
+          setModbusAddres(uart1_rx_buf[6]);
+          baudModbusOk=1;
+        }
+      }
     }
-
-    
-   }
-
     rx1_index=0;
     TIM_Cmd(TIM2, DISABLE);
   }
 }
+
+//Профибас онлайн
+void TIM4_IRQHandler(void) {
+  if (TIM_GetITStatus(TIM4, TIM_IT_Update) != RESET){
+    TIM_ClearITPendingBit(TIM4, TIM_IT_Update);
+    profiBusOnline=0;
+  }
+}
+    
 /******************* (C) COPYRIGHT 2010 STMicroelectronics *****END OF FILE****/

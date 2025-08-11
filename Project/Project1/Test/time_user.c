@@ -80,6 +80,29 @@ void timer2_init(void){
   NVIC_EnableIRQ (TIM2_IRQn);
 }
 
+void timer4_init(void){
+ /***********************************************************************
+                                TIMER2             
+  ***********************************************************************/
+  TIM_TimeBaseInitTypeDef  TIM_TimeBaseStructure;
+  
+  RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM4,ENABLE);
+
+  TIM_InternalClockConfig(TIM4);
+  
+  TIM_TimeBaseStructure.TIM_Prescaler = 8400-1;                                 //0.1 мс
+  TIM_TimeBaseStructure.TIM_CounterMode = TIM_CounterMode_Up;
+  TIM_TimeBaseStructure.TIM_Period = 10000-1;                                   //1000 мс
+  TIM_TimeBaseStructure.TIM_ClockDivision = 0;
+  TIM_TimeBaseStructure.TIM_RepetitionCounter = 0;
+  TIM_TimeBaseInit(TIM4,&TIM_TimeBaseStructure);
+  
+  TIM_ITConfig(TIM4, TIM_IT_Update, ENABLE);
+  TIM_ClearFlag(TIM4,TIM_IT_Update);
+   
+  NVIC_SetPriority (TIM4_IRQn, 10);
+  NVIC_EnableIRQ (TIM4_IRQn);
+}
 
 void update_Time(RTC_TimeTypeDef *time, unsigned char* RTC_time)
 { 

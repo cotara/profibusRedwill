@@ -10,4 +10,4 @@ void delay_1_mcs(volatile uint32_t nTime);
 void TimingDelay_1mcs_Decrement(void);
 void timer5_init(void);
 void timer2_init(void);
-
+void timer4_init(void);
